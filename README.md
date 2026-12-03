@@ -87,6 +87,7 @@ pnpm typecheck      # tsc --noEmit
 pnpm test           # vitest (jsdom : montage, value/onChange, StrictMode, id, deux instances)
 pnpm test:coverage  # idem + couverture, seuils bloquants
 pnpm test:e2e       # Playwright : démo dans un vrai Chromium
+pnpm test:package   # pnpm pack + installation réelle dans un projet React 18 vierge
 pnpm build          # lint + dist/index.js + dist/style.css + déclarations
 ```
 
