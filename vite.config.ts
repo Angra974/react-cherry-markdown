@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
@@ -5,6 +6,18 @@ export default defineConfig({
   plugins: [react()],
   server: {
     host: "127.0.0.1",
+  },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./vitest.setup.ts"],
+    include: ["src/**/*.test.{ts,tsx}"],
+    server: {
+      deps: {
+        // `main` de cherry-markdown est un bundle CJS dans un paquet `type: module` :
+        // l'inliner laisse Vite gérer l'interop comme dans le navigateur.
+        inline: ["cherry-markdown"],
+      },
+    },
   },
   build: {
     outDir: "dist",

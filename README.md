@@ -84,6 +84,7 @@ pnpm install
 pnpm dev        # démo sur http://127.0.0.1:5173
 pnpm lint       # biome check src
 pnpm typecheck  # tsc --noEmit
+pnpm test       # vitest run (jsdom : monte CherryEditor, vérifie value/onChange)
 pnpm build      # lint + dist/index.js + dist/style.css + déclarations
 ```
 
