@@ -92,3 +92,15 @@ pnpm build      # lint + dist/index.js + dist/style.css + déclarations
 - React ≥ 18 (le composant gère le double montage de `StrictMode`).
 - cherry-markdown ≥ 0.11 : l'API `new Cherry({ el, value })` remplace l'ancienne
   initialisation par `id` seul, et `cherry-markdown` fournit ses propres styles.
+
+## Origine et crédits
+
+Ce dépôt (`Angra974/react-cherry-markdown`) est un fork maintenu de
+[`dangojs/react-cherry-markdown`](https://github.com/dangojs/react-cherry-markdown),
+le wrapper React d'origine, qui n'est plus maintenu : c'est cette version qui sert
+désormais de dépôt officiel. Le composant encapsule
+[`cherry-markdown`](https://github.com/Tencent/cherry-markdown) (Tencent).
+
+La licence MIT du projet d'origine est conservée telle quelle : le fichier
+[`LICENSE`](./LICENSE) garde son copyright initial (© 2022 Jared Wang), et
+l'attribution à ces deux projets reste la référence.

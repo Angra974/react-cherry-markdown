@@ -86,6 +86,14 @@ export default function App() {
         </div>
         <pre className="source">{markdown || "(document vide)"}</pre>
       </section>
+
+      <footer className="origine">
+        Fork maintenu de{" "}
+        <a href="https://github.com/dangojs/react-cherry-markdown">dangojs/react-cherry-markdown</a>
+        , le wrapper d'origine, construit sur{" "}
+        <a href="https://github.com/Tencent/cherry-markdown">cherry-markdown</a>. Licence MIT,
+        copyright initial conservé.
+      </footer>
     </div>
   );
 }

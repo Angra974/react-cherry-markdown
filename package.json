@@ -57,7 +57,10 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/dangojs/react-cherry-markdown.git"
+    "url": "git+https://github.com/Angra974/react-cherry-markdown.git"
   },
-  "homepage": "https://github.com/dangojs/react-cherry-markdown#readme"
+  "homepage": "https://github.com/Angra974/react-cherry-markdown#readme",
+  "bugs": {
+    "url": "https://github.com/Angra974/react-cherry-markdown/issues"
+  }
 }
