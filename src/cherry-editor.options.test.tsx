@@ -5,6 +5,10 @@ import CherryEditor, { type CherryEditorType } from "./cherry-editor";
 
 const { constructeur } = vi.hoisted(() => ({ constructeur: vi.fn() }));
 
+// Le mock ne remplace que l'export par défaut : charger le vrai module à la
+// collecte évite que sa transformation (2,4 Mo) tombe dans le délai d'un test.
+await vi.importActual("cherry-markdown");
+
 // Espionne le constructeur tout en créant la vraie instance : jsdom ne rend pas
 // la barre d'outils, donc les options ne sont observables qu'à ce point de passage.
 vi.mock("cherry-markdown", async (importOriginal) => {

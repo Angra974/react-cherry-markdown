@@ -3,9 +3,33 @@ import { StrictMode, createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import CherryEditor, { type CherryEditorType } from "./cherry-editor";
 
+// Le composant importe le moteur paresseusement ; sa première transformation par
+// vite-node prend plusieurs secondes. On la paie à la collecte du fichier, hors
+// du délai des tests, pour que ceux-ci n'aient besoin que d'attentes courtes.
+await import("cherry-markdown");
+
 const nbEditeurs = (container: HTMLElement) => container.querySelectorAll(".cherry").length;
 
 describe("CherryEditor", () => {
+  it("n'expose la ref et onReady qu'après l'import du moteur", async () => {
+    const onReady = vi.fn();
+    const ref = createRef<CherryEditorType>();
+
+    const { container } = render(
+      <CherryEditor ref={ref} value={"# Asynchrone"} onReady={onReady} />
+    );
+
+    // Import paresseux : dans le tick du montage, ni instance, ni DOM cherry.
+    expect(ref.current).toBeUndefined();
+    expect(onReady).not.toHaveBeenCalled();
+    expect(container.querySelector(".cherry")).toBeNull();
+    expect(container.firstElementChild?.id).toMatch(/^react-cherry-editor-/);
+
+    await waitFor(() => expect(ref.current).toBeDefined());
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(onReady.mock.calls[0]?.[0]).toBe(ref.current);
+  });
+
   it("monte cherry-markdown et relie value, la ref et onChange", async () => {
     const onChange = vi.fn();
     const ref = createRef<CherryEditorType>();
@@ -36,17 +60,21 @@ describe("CherryEditor", () => {
 
   it("survit au double montage de StrictMode sans doubler l'éditeur", async () => {
     const onChange = vi.fn();
+    const onReady = vi.fn();
     const ref = createRef<CherryEditorType>();
 
     const { container, unmount } = render(
       <StrictMode>
-        <CherryEditor ref={ref} value={"# Strict"} onChange={onChange} />
+        <CherryEditor ref={ref} value={"# Strict"} onChange={onChange} onReady={onReady} />
       </StrictMode>
     );
 
     await waitFor(() => expect(ref.current).toBeDefined());
     expect(nbEditeurs(container)).toBe(1);
     expect(ref.current?.getValue()).toContain("# Strict");
+    // Le montage annulé par StrictMode ne notifie pas onReady une seconde fois.
+    expect(onReady).toHaveBeenCalledTimes(1);
+    expect(onReady.mock.calls[0]?.[0]).toBe(ref.current);
 
     act(() => {
       ref.current?.setValue("# Strict remonté", true);

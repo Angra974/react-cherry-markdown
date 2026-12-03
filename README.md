@@ -49,7 +49,7 @@ export default function Editeur() {
 | --- | --- | --- |
 | `value` | `string` | Contenu Markdown contrôlé ; poussé dans l'éditeur à chaque changement |
 | `onChange` | `(markdown: string) => void` | Appelé à chaque modification |
-| `onReady` | `(cherry: Cherry) => void` | Appelé une fois l'éditeur monté |
+| `onReady` | `(cherry: Cherry) => void` | Appelé **de façon asynchrone** quand l'éditeur est créé (voir ci-dessous) |
 | `id` | `string` | Identifiant du noeud de montage (généré si absent) |
 | `className`, `style` | | Appliqués au conteneur |
 | autres | `CherryOptions` | `engine`, `toolbars`, `externals`, `locale`… |
@@ -59,6 +59,38 @@ en cours de route, remonter le composant avec une autre `key`.
 
 La ref expose l'instance cherry-markdown : `getValue()`, `setValue(md)`,
 `insert(md)`, `destroy()`, `on(event, cb)`…
+
+### Montage asynchrone : `ref` et `onReady`
+
+Le moteur `cherry-markdown` est importé **paresseusement**, dans un effet : c'est
+ce qui permet au composant d'être importé et rendu en SSR (le moteur lit `window`
+dès son évaluation). Conséquences directes pour les consommateurs :
+
+- au premier rendu, `ref.current` vaut `undefined` : l'instance n'existe pas
+  encore et le DOM de cherry (`.cherry`) n'est pas monté ;
+- `onReady` n'est **pas** appelé pendant le montage, mais dès que l'import est
+  résolu et l'instance créée — une seule fois, y compris sous `StrictMode` ;
+- appeler une méthode de la ref dans le même tick que le montage (par exemple
+  dans un `useEffect` de composant parent qui s'exécute au montage, ou juste
+  après `createRoot().render()`) échoue : `ref.current` est encore `undefined` ;
+- le contenu initial n'est pas concerné : `value` est transmis au constructeur,
+  l'éditeur s'ouvre donc déjà rempli sans passer par la ref.
+
+Passez par `onReady` pour tout ce qui doit attendre l'instance, et vérifiez
+`ref.current` dans les gestionnaires d'événements :
+
+```tsx
+const ref = useRef<CherryEditorType | undefined>(undefined);
+
+<CherryEditor
+  ref={ref}
+  value={markdown}
+  onReady={(cherry) => cherry.on("focus", () => console.log("éditeur prêt"))}
+/>;
+
+// plus tard, hors du montage :
+ref.current?.insert("texte");
+```
 
 ### Tableaux et formules
 
@@ -82,18 +114,63 @@ Ces paquets restent à la charge de l'application hôte.
 ```bash
 pnpm install
 pnpm dev            # démo sur http://127.0.0.1:5173
-pnpm lint           # biome check (src, e2e, configs)
+pnpm lint           # biome check (src, e2e, scripts, configs)
 pnpm typecheck      # tsc --noEmit
 pnpm test           # vitest (jsdom : montage, value/onChange, StrictMode, id, deux instances)
-pnpm test:coverage  # idem + couverture, seuils bloquants
-pnpm test:e2e       # Playwright : démo dans un vrai Chromium
+pnpm test:coverage  # idem + couverture, seuils bloquants à 100 %
+pnpm test:e2e       # Playwright : démo dans Chromium et Firefox
+pnpm test:ssr       # build SSR Vite + rendu Node (renderToString)
 pnpm test:package   # pnpm pack + installation réelle dans un projet React 18 vierge
 pnpm build          # lint + dist/index.js + dist/style.css + déclarations
 ```
 
+### Ce que les tests couvrent
+
+**Unitaires (jsdom, 100 % des branches)**
+
+- montage, `value` → éditeur, éditeur → `onChange`, ref, `onReady` ;
+- `ref` et `onReady` indisponibles de façon synchrone, puis disponibles à la fin
+  de l'import du moteur (une seule notification sous `StrictMode`) ;
+- double montage de `StrictMode`, changement d'`id`, deux instances isolées ;
+- options transmises au constructeur une seule fois ;
+- `afterChange` sans payload (repli sur `getValue()`) et démontage avant la fin
+  de l'import du moteur.
+
+**Bout en bout (Chromium et Firefox, sur la démo réelle)**
+
+- rendu, aperçu, compteur, absence d'erreur de page ;
+- frappe clavier, collage, annuler/rétablir, dépôt d'image ;
+- barre d'outils : gras, tableau, lien, image (sélecteur de fichiers), formule ;
+- raccourcis du moteur : `Ctrl+B`, `Ctrl+1` ;
+- `externals` : un graphique ECharts est rendu quand `echarts` est fourni, et
+  l'avertissement « Package echarts not found » disparaît.
+
+**SSR et paquet**
+
+- `test:ssr` construit une entrée SSR avec Vite, l'importe dans Node et vérifie
+  que `renderToString` rend le conteneur sans charger cherry-markdown ;
+- `test:package` installe le tarball publié dans un projet React 18 vierge,
+  typecheck, build, puis rend le composant en SSR depuis Node.
+
+### Limites connues
+
+- **CodeMirror n'est pas testé en unitaire** : jsdom ne rend ni la barre d'outils
+  ni les hauteurs, et les comportements d'édition (frappe, collage, historique)
+  ne sont vérifiés que dans un vrai navigateur, via Playwright.
+- **Pas d'application Next.js de test** : le SSR est vérifié par un build SSR
+  Vite et un rendu Node ; l'intégration à un framework SSR n'est pas exercée.
+- **WebKit/Safari non exécuté** : la CI couvre Chromium et Firefox.
+- La barre d'outils n'est pas couverte bouton par bouton : les entrées testées
+  (tableau, lien, image, formule) prouvent le câblage outil → `afterChange` →
+  `onChange`, le reste étant des fonctionnalités du moteur cherry-markdown.
+- Les options (`engine`, `toolbars`, `externals`…) restent lues au montage et
+  ne sont pas rechargées à chaud.
+
 ## Compatibilité
 
 - React ≥ 18 (le composant gère le double montage de `StrictMode`).
+- SSR : le composant se rend côté serveur (un simple conteneur), et charge
+  cherry-markdown dans un effet au montage. Aucun accès à `window` à l'import.
 - cherry-markdown ≥ 0.11 : l'API `new Cherry({ el, value })` remplace l'ancienne
   initialisation par `id` seul, et `cherry-markdown` fournit ses propres styles.
 

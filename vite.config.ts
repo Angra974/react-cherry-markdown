@@ -15,7 +15,7 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text"],
       include: ["src/cherry-editor.tsx", "src/index.ts"],
-      thresholds: { lines: 95, statements: 95, functions: 95, branches: 70 },
+      thresholds: { lines: 100, statements: 100, functions: 100, branches: 100 },
     },
     server: {
       deps: {

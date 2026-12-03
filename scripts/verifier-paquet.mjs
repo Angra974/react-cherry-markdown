@@ -115,6 +115,25 @@ createRoot(racine).render(
   executer("npx", ["tsc", "--noEmit"], travail);
   executer("npx", ["vite", "build"], travail);
 
+  // 4. Le paquet doit aussi s'importer et se rendre dans Node (SSR) : le
+  // moteur n'est chargé que dans un effet, donc jamais côté serveur.
+  ecrire(
+    "ssr.mjs",
+    `import { createElement } from "react";
+import { renderToString } from "react-dom/server";
+import { CherryEditor } from "@tuanjs/react-cherry-markdown";
+
+const html = renderToString(
+  createElement(CherryEditor, { id: "ssr-consommateur", value: "# SSR" })
+);
+if (html !== '<div id="ssr-consommateur"></div>') {
+  throw new Error("rendu SSR inattendu : " + html);
+}
+console.log("paquet rendu en SSR :", html);
+`
+  );
+  executer("node", ["ssr.mjs"], travail);
+
   const lister = (dossier) =>
     readdirSync(dossier, { withFileTypes: true }).flatMap((entree) => {
       const chemin = join(dossier, entree.name);

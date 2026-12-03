@@ -1,4 +1,4 @@
-import Cherry from "cherry-markdown";
+import type Cherry from "cherry-markdown";
 import type { CherryOptions } from "cherry-markdown/types/cherry";
 import "cherry-markdown/dist/cherry-markdown.min.css";
 import {
@@ -6,7 +6,6 @@ import {
   forwardRef,
   useEffect,
   useImperativeHandle,
-  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -35,6 +34,10 @@ let instanceCount = 0;
  * au montage : pour changer de configuration, remonter le composant via `key`.
  * Le contenu, lui, reste piloté par `value` / `onChange`, et l'instance est
  * exposée par la ref (`getValue`, `setValue`, `insert`, `destroy`…).
+ *
+ * `cherry-markdown` lit `window` dès son évaluation : le moteur est donc
+ * importé paresseusement dans l'effet de montage, ce qui laisse le composant
+ * importable et rendable côté serveur (SSR), où aucun effet ne s'exécute.
  */
 const CherryEditor = forwardRef<Cherry | undefined, CherryEditorProps>(function CherryEditor(
   { id, value = "", onChange, onReady, className, style, ...options },
@@ -62,33 +65,46 @@ const CherryEditor = forwardRef<Cherry | undefined, CherryEditorProps>(function 
   // `value` et les options ne sont lus qu'à la création d'une instance ; les
   // changements de `value` sont poussés par l'effet de synchronisation.
   // biome-ignore lint/correctness/useExhaustiveDependencies: lecture au montage uniquement
-  useLayoutEffect(() => {
-    const container = containerRef.current;
-    if (!container) return;
+  useEffect(() => {
+    // React attache les refs avant les effets : le noeud rendu plus bas est
+    // toujours présent ici. Aucune garde `null` n'est nécessaire (ni
+    // atteignable), ce qui évite une branche morte impossible à prouver.
+    const container = containerRef.current as HTMLDivElement;
+    let annule = false;
+    let cherry: Cherry | undefined;
 
-    const cherry = new Cherry({
-      ...initialOptionsRef.current,
-      el: container,
-      id: editorId,
-      value,
+    void import("cherry-markdown").then(({ default: CherryConstructor }) => {
+      // Démonté (ou `id` changé) avant la fin de l'import : ne rien créer.
+      if (annule) return;
+
+      const editeur = new CherryConstructor({
+        ...initialOptionsRef.current,
+        el: container,
+        id: editorId,
+        value,
+      });
+      cherry = editeur;
+
+      // `cherry.on("afterChange", …)` transmet (markdownText, html) ; le repli
+      // couvre un événement émis sans payload.
+      editeur.on("afterChange", (markdownText?: string) => {
+        onChangeRef.current?.(markdownText ?? editeur.getValue());
+      });
+
+      setInstance(editeur);
+      onReadyRef.current?.(editeur);
     });
 
-    // `cherry.on("afterChange", …)` transmet (markdownText, html).
-    const handleAfterChange = (markdownText?: string) => {
-      onChangeRef.current?.(markdownText ?? cherry.getValue());
-    };
-
-    cherry.on("afterChange", handleAfterChange);
-    setInstance(cherry);
-    onReadyRef.current?.(cherry);
-
     return () => {
+      annule = true;
       // Le moteur peut avoir un rendu asynchrone en attente : l'annuler évite
       // qu'il s'exécute sur un éditeur détruit. Les écouteurs sont détachés
       // par destroy() via $event.clearAll().
-      if (cherry.engine.timer) clearTimeout(cherry.engine.timer);
-      cherry.destroy();
-      setInstance(undefined);
+      if (cherry) {
+        clearTimeout(cherry.engine.timer);
+        cherry.destroy();
+        setInstance(undefined);
+      }
       // StrictMode remonte l'effet sur le même noeud : on repart d'un conteneur
       // vide pour que la nouvelle instance ne trouve pas le DOM de l'ancienne.
       container.innerHTML = "";
