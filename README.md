@@ -81,11 +81,13 @@ Ces paquets restent à la charge de l'application hôte.
 
 ```bash
 pnpm install
-pnpm dev        # démo sur http://127.0.0.1:5173
-pnpm lint       # biome check src
-pnpm typecheck  # tsc --noEmit
-pnpm test       # vitest run (jsdom : monte CherryEditor, vérifie value/onChange)
-pnpm build      # lint + dist/index.js + dist/style.css + déclarations
+pnpm dev            # démo sur http://127.0.0.1:5173
+pnpm lint           # biome check (src, e2e, configs)
+pnpm typecheck      # tsc --noEmit
+pnpm test           # vitest (jsdom : montage, value/onChange, StrictMode, id, deux instances)
+pnpm test:coverage  # idem + couverture, seuils bloquants
+pnpm test:e2e       # Playwright : démo dans un vrai Chromium
+pnpm build          # lint + dist/index.js + dist/style.css + déclarations
 ```
 
 ## Compatibilité

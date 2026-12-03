@@ -11,6 +11,12 @@ export default defineConfig({
     environment: "jsdom",
     setupFiles: ["./vitest.setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
+    coverage: {
+      provider: "v8",
+      reporter: ["text"],
+      include: ["src/cherry-editor.tsx", "src/index.ts"],
+      thresholds: { lines: 95, statements: 95, functions: 95, branches: 70 },
+    },
     server: {
       deps: {
         // `main` de cherry-markdown est un bundle CJS dans un paquet `type: module` :
