@@ -47,11 +47,9 @@ const CherryEditor = forwardRef<Cherry | undefined, CherryEditorProps>(function 
   const editorId = id ?? generatedId;
   const containerRef = useRef<HTMLDivElement>(null);
   const [instance, setInstance] = useState<Cherry>();
-  const lastValueRef = useRef(value);
   const onChangeRef = useRef(onChange);
   const onReadyRef = useRef(onReady);
   const initialOptionsRef = useRef(options);
-  const initialValueRef = useRef(value);
 
   useEffect(() => {
     onChangeRef.current = onChange;
@@ -61,6 +59,9 @@ const CherryEditor = forwardRef<Cherry | undefined, CherryEditorProps>(function 
     onReadyRef.current = onReady;
   }, [onReady]);
 
+  // `value` et les options ne sont lus qu'à la création d'une instance ; les
+  // changements de `value` sont poussés par l'effet de synchronisation.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: lecture au montage uniquement
   useLayoutEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -69,18 +70,15 @@ const CherryEditor = forwardRef<Cherry | undefined, CherryEditorProps>(function 
       ...initialOptionsRef.current,
       el: container,
       id: editorId,
-      value: initialValueRef.current,
+      value,
     });
 
     // `cherry.on("afterChange", …)` transmet (markdownText, html).
     const handleAfterChange = (markdownText?: string) => {
-      const markdown = markdownText ?? cherry.getValue();
-      lastValueRef.current = markdown;
-      onChangeRef.current?.(markdown);
+      onChangeRef.current?.(markdownText ?? cherry.getValue());
     };
 
     cherry.on("afterChange", handleAfterChange);
-    lastValueRef.current = cherry.getValue();
     setInstance(cherry);
     onReadyRef.current?.(cherry);
 
@@ -97,10 +95,12 @@ const CherryEditor = forwardRef<Cherry | undefined, CherryEditorProps>(function 
     };
   }, [editorId]);
 
+  // La source de vérité est le contenu réel de l'éditeur : comparer à une
+  // valeur mémorisée laissait l'éditeur désynchronisé quand `setValue` visait
+  // une instance déjà détruite (changement d'`id`).
   useEffect(() => {
-    if (!instance || value === lastValueRef.current) return;
+    if (!instance) return;
     if (instance.getValue() !== value) instance.setValue(value, true);
-    lastValueRef.current = value;
   }, [value, instance]);
 
   useImperativeHandle(ref, () => instance, [instance]);
