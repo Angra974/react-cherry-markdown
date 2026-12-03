@@ -1,8 +1,12 @@
-# Dépôt mono-paquet : `packages` est requis par pnpm < 10, et sans effet ici.
+# Le composant reste un paquet unique ; le workspace sert à installer React 19
+# à côté de React 18, chacun avec ses peers cohérents.
+#
 # pnpm >= 10 ne lance plus les scripts d'installation des dépendances :
 # Biome et esbuild en ont besoin pour poser leur binaire de plateforme.
 packages:
   - "."
+  # React 19 réel, isolé pour la seconde passe de tests (voir react19.alias.ts).
+  - "react19"
 allowBuilds:
   "@biomejs/biome": true
   esbuild: true

@@ -19,7 +19,10 @@
     "e2e",
     "scripts",
     "vite.config.ts",
+    "vite.react19.config.ts",
     "vitest.setup.ts",
+    "vitest.react19.config.ts",
+    "react19.alias.ts",
     "playwright.config.ts"
   ]
 }

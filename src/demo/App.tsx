@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { version as reactVersion, useCallback, useRef, useState } from "react";
 import CherryEditor, { type CherryEditorType } from "../cherry-editor";
 
 const EXEMPLE = `# Carnet d'écriture
@@ -47,10 +47,10 @@ export default function App() {
   const mots = markdown.trim() ? markdown.trim().split(/\s+/).length : 0;
 
   return (
-    <div className="page">
+    <div className="page" data-react-version={reactVersion}>
       <header className="entete">
         <div>
-          <p className="surtitre">Démo Vite + React 18</p>
+          <p className="surtitre">Démo Vite + React {reactVersion.split(".")[0]}</p>
           <h1>react-cherry-markdown</h1>
           <p className="resume">
             <code>&lt;CherryEditor /&gt;</code> encapsule{" "}

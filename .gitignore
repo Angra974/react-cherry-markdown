@@ -2,6 +2,7 @@
 
 # dependencies
 /node_modules
+/react19/node_modules
 
 # production
 /dist

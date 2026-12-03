@@ -3,6 +3,20 @@ import { expect, test } from "@playwright/test";
 const COMPTEUR = ".carte-entete span";
 
 test.describe("démo CherryEditor", () => {
+  test("sert la version de React annoncée par le projet", async ({ page }, testInfo) => {
+    // Chaque projet Playwright déclare la version qu'il sert (18 ou 19) : ce
+    // test échoue si l'alias React 19 ne prend pas effet.
+    const attendue = String(testInfo.project.metadata.reactMajor ?? "18");
+
+    await page.goto("/");
+
+    await expect(page.locator(".page")).toHaveAttribute(
+      "data-react-version",
+      new RegExp(`^${attendue}\\.`)
+    );
+    await expect(page.locator(".cherry")).toHaveCount(1);
+  });
+
   test("affiche l'éditeur, l'aperçu et le contenu initial", async ({ page }) => {
     const erreurs: string[] = [];
     page.on("pageerror", (erreur) => erreurs.push(erreur.message));

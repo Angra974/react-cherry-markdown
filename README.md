@@ -6,7 +6,7 @@ Composant React pour [cherry-markdown](https://github.com/Tencent/cherry-markdow
 
 - **pnpm** (gestionnaire de paquets)
 - **Vite 5** (serveur de démo et build de la librairie en ESM)
-- **React 18**
+- **React 18** (référence) et **React 19** (seconde passe de tests)
 - **Biome** (lint + format)
 - **cherry-markdown 0.11.x**
 
@@ -118,7 +118,9 @@ pnpm lint           # biome check (src, e2e, scripts, configs)
 pnpm typecheck      # tsc --noEmit
 pnpm test           # vitest (jsdom : montage, value/onChange, StrictMode, id, deux instances)
 pnpm test:coverage  # idem + couverture, seuils bloquants à 100 %
-pnpm test:e2e       # Playwright : démo dans Chromium et Firefox
+pnpm test:react19   # la même suite unitaire, résolue sur React 19
+pnpm test:e2e       # Playwright : 6 projets (Chromium, Firefox, WebKit × React 18 et 19)
+                    # un seul : pnpm exec playwright test --project=webkit-react19
 pnpm test:ssr       # build SSR Vite + rendu Node (renderToString)
 pnpm test:package   # pnpm pack + installation réelle dans un projet React 18 vierge
 pnpm build          # lint + dist/index.js + dist/style.css + déclarations
@@ -136,7 +138,18 @@ pnpm build          # lint + dist/index.js + dist/style.css + déclarations
 - `afterChange` sans payload (repli sur `getValue()`) et démontage avant la fin
   de l'import du moteur.
 
-**Bout en bout (Chromium et Firefox, sur la démo réelle)**
+**Sous React 19**
+
+La même suite unitaire et les mêmes parcours E2E rejoués avec React 19.3 :
+`react` et `react-dom` sont aliasés vers le paquet workspace [`react19/`](./react19/package.json)
+(React 19 réel, installé par `pnpm install`), sans modifier le code source.
+Chaque passe vérifie la version réellement chargée : `src/react-version.test.tsx`
+compare `React.version` à `REACT_MAJOR`, et chaque projet Playwright correspondant
+(`chromium-react19`, `firefox-react19`, `webkit-react19`) vérifie
+`data-react-version` sur la démo — un alias raté fait échouer les tests, il ne
+peut pas passer inaperçu.
+
+**Bout en bout (Chromium, Firefox et WebKit, sur la démo réelle)**
 
 - rendu, aperçu, compteur, absence d'erreur de page ;
 - frappe clavier, collage, annuler/rétablir, dépôt d'image ;
@@ -159,7 +172,18 @@ pnpm build          # lint + dist/index.js + dist/style.css + déclarations
   ne sont vérifiés que dans un vrai navigateur, via Playwright.
 - **Pas d'application Next.js de test** : le SSR est vérifié par un build SSR
   Vite et un rendu Node ; l'intégration à un framework SSR n'est pas exercée.
-- **WebKit/Safari non exécuté** : la CI couvre Chromium et Firefox.
+- **Un écart WebKit connu**, identique sous React 18 et React 19 : sous WebKit,
+  après `Ctrl+Fin` dans l'éditeur, le menu « 插入 » de la barre d'outils ne
+  s'ouvre plus (le dropdown reste
+  `display: none`). C'est le comportement du moteur cherry-markdown, pas du
+  wrapper : les tests de menu se contentent donc du focus sur l'éditeur. Le
+  reste (collage, glisser-déposer via `DataTransfer`, `Ctrl+B`, `Ctrl+1`,
+  annuler/rétablir, `Ctrl+Fin` lui-même) est vérifié sous WebKit.
+  Ce scénario est encodé dans [`e2e/ecart-webkit.spec.ts`](./e2e/ecart-webkit.spec.ts)
+  et marqué `test.fail` : il exige que le menu s'ouvre à **chacune** de ses
+  5 tentatives, ce qui le rend vert tant que le bug est présent (l'écart se
+  reproduit presque toujours) et fait échouer la CI dès que le menu s'ouvre à
+  nouveau — il faudra alors retirer le marqueur, pas assouplir l'assertion.
 - La barre d'outils n'est pas couverte bouton par bouton : les entrées testées
   (tableau, lien, image, formule) prouvent le câblage outil → `afterChange` →
   `onChange`, le reste étant des fonctionnalités du moteur cherry-markdown.
@@ -168,7 +192,9 @@ pnpm build          # lint + dist/index.js + dist/style.css + déclarations
 
 ## Compatibilité
 
-- React ≥ 18 (le composant gère le double montage de `StrictMode`).
+- React ≥ 18 : le composant est testé sous React 18.3 et React 19.3 (unitaire
+  et bout en bout), y compris le double montage de `StrictMode` et
+  l'asynchronie de `ref`/`onReady`.
 - SSR : le composant se rend côté serveur (un simple conteneur), et charge
   cherry-markdown dans un effet au montage. Aucun accès à `window` à l'import.
 - cherry-markdown ≥ 0.11 : l'API `new Cherry({ el, value })` remplace l'ancienne

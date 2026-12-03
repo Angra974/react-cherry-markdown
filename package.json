@@ -26,10 +26,11 @@
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:react19": "vitest run --config vitest.react19.config.ts",
     "test:e2e": "playwright test",
     "test:package": "node scripts/verifier-paquet.mjs",
     "test:ssr": "node scripts/verifier-ssr.mjs",
-    "lint": "biome check src e2e scripts playwright.config.ts vite.config.ts vitest.setup.ts",
+    "lint": "biome check src e2e scripts playwright.config.ts vite.config.ts vite.react19.config.ts vitest.setup.ts vitest.react19.config.ts react19.alias.ts",
     "lint:fix": "biome check --write src",
     "format": "biome format --write src"
   },

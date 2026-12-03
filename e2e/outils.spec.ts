@@ -6,7 +6,14 @@ const CELLULE_TABLEAU =
 const PNG_1X1 =
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
 
-/** Place le curseur à la fin du document pour insérer au même endroit partout. */
+/**
+ * Place le curseur à la fin du document (raccourcis : la position compte).
+ *
+ * Réservé aux tests de raccourcis : sous WebKit, `Control+End` dans l'éditeur
+ * laisse ensuite le menu « 插入 » fermé (comportement du moteur cherry-markdown,
+ * voir « Limites connues » et `ecart-webkit.spec.ts`). Les autres tests se
+ * contentent d'un clic dans l'éditeur.
+ */
 async function finDuDocument(page: Page) {
   await page.locator(".cm-content").click();
   await page.keyboard.press("Control+End");
@@ -24,7 +31,7 @@ test.describe("barre d'outils", () => {
   test("insère un tableau Markdown rendu dans l'aperçu", async ({ page }) => {
     await page.goto("/");
     const source = page.locator(".source");
-    await finDuDocument(page);
+    await page.locator(".cm-content").click();
 
     await inserer(page, "表格");
     const cellule = page.locator(CELLULE_TABLEAU);
@@ -40,7 +47,7 @@ test.describe("barre d'outils", () => {
     await page.goto("/");
     const source = page.locator(".source");
     const avant = ((await source.textContent()) ?? "").length;
-    await finDuDocument(page);
+    await page.locator(".cm-content").click();
 
     await inserer(page, "超链接");
 
@@ -54,7 +61,7 @@ test.describe("barre d'outils", () => {
   test("insère une image choisie dans le sélecteur de fichiers", async ({ page }) => {
     await page.goto("/");
     const source = page.locator(".source");
-    await finDuDocument(page);
+    await page.locator(".cm-content").click();
 
     const [selecteur] = await Promise.all([
       page.waitForEvent("filechooser"),
@@ -75,7 +82,7 @@ test.describe("barre d'outils", () => {
   test("insère une formule rendue dans l'aperçu", async ({ page }) => {
     await page.goto("/");
     const source = page.locator(".source");
-    await finDuDocument(page);
+    await page.locator(".cm-content").click();
 
     await inserer(page, "公式");
     const symbole = page.locator(".cherry-formula-item").first();
