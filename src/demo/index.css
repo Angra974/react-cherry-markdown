@@ -1,0 +1,141 @@
+:root {
+  color-scheme: light;
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  color: #1d2327;
+  background: #f4f2ee;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+}
+
+.page {
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 40px 24px 64px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.entete {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.surtitre {
+  margin: 0 0 6px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #8a8578;
+}
+
+h1 {
+  margin: 0;
+  font-size: 32px;
+  letter-spacing: -0.02em;
+}
+
+.resume {
+  margin: 8px 0 0;
+  max-width: 58ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: #4d4a42;
+}
+
+.resume a {
+  color: #1f5f4b;
+}
+
+code {
+  font-family: "SFMono-Regular", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 0.92em;
+  background: #e9e5dd;
+  border-radius: 4px;
+  padding: 1px 5px;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}
+
+button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  padding: 9px 16px;
+  border-radius: 8px;
+  border: 1px solid #1f5f4b;
+  background: #1f5f4b;
+  color: #f7f5f0;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #17483a;
+}
+
+button.discret {
+  background: transparent;
+  border-color: #cdc6b8;
+  color: #4d4a42;
+}
+
+button.discret:hover {
+  background: #ebe6dc;
+}
+
+.carte {
+  background: #ffffff;
+  border: 1px solid #e2ddd2;
+  border-radius: 14px;
+  overflow: hidden;
+  box-shadow: 0 1px 2px rgb(29 35 39 / 6%);
+}
+
+.carte-entete {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 18px;
+  border-bottom: 1px solid #eee9df;
+}
+
+.carte-entete h2 {
+  margin: 0;
+  font-size: 14px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: #6b6659;
+}
+
+.carte-entete span {
+  font-size: 13px;
+  color: #8a8578;
+}
+
+.source {
+  margin: 0;
+  max-height: 260px;
+  overflow: auto;
+  padding: 18px;
+  font-family: "SFMono-Regular", "JetBrains Mono", ui-monospace, monospace;
+  font-size: 12.5px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  color: #3a382f;
+  background: #fbfaf7;
+}

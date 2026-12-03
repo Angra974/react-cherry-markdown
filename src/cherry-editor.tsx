@@ -1,55 +1,113 @@
+import Cherry from "cherry-markdown";
+import type { CherryOptions } from "cherry-markdown/types/cherry";
+import "cherry-markdown/dist/cherry-markdown.min.css";
 import {
+  type CSSProperties,
   forwardRef,
+  useEffect,
   useImperativeHandle,
-  // useRef, useEffect,
-  useState,
   useLayoutEffect,
-} from 'react';
-import Editor from 'cherry-markdown';
-import { CherryOptions } from 'cherry-markdown/types/cherry';
-import '../style/index.css';
+  useRef,
+  useState,
+} from "react";
 
-export type CherryEditorType = Editor;
-export interface CherryEditorProps extends Partial<CherryOptions> {
+export type CherryEditorType = Cherry;
+
+export interface CherryEditorProps extends Omit<CherryOptions, "el" | "id" | "value"> {
+  /** Identifiant du noeud de montage. Généré si absent. */
+  id?: string;
+  /** Contenu Markdown contrôlé : toute nouvelle valeur est poussée dans l'éditeur. */
+  value?: string;
+  /** Appelé à chaque modification, avec le Markdown courant. */
+  onChange?: (markdown: string) => void;
+  /** Appelé une fois l'éditeur monté, avec l'instance cherry-markdown. */
+  onReady?: (cherry: Cherry) => void;
   className?: string;
-  style?: React.CSSProperties;
+  style?: CSSProperties;
 }
 
-const CherryEditor = forwardRef<Editor | undefined, CherryEditorProps>(
-  ({ id = 'react-cherry-editor', className, style, ...rest }, ref) => {
-    // const editorRef = useRef<Editor>();
+let instanceCount = 0;
 
-    // useEffect(() => {
-    //   editorRef.current = new Editor({
-    //     id,
-    //     ...rest,
-    //   });
+/**
+ * Wrapper React de cherry-markdown.
+ *
+ * Les options de configuration (`engine`, `toolbars`, `externals`…) sont lues
+ * au montage : pour changer de configuration, remonter le composant via `key`.
+ * Le contenu, lui, reste piloté par `value` / `onChange`, et l'instance est
+ * exposée par la ref (`getValue`, `setValue`, `insert`, `destroy`…).
+ */
+const CherryEditor = forwardRef<Cherry | undefined, CherryEditorProps>(function CherryEditor(
+  { id, value = "", onChange, onReady, className, style, ...options },
+  ref
+) {
+  const [generatedId] = useState(() => {
+    instanceCount += 1;
+    return `react-cherry-editor-${instanceCount}`;
+  });
+  const editorId = id ?? generatedId;
+  const containerRef = useRef<HTMLDivElement>(null);
+  const [instance, setInstance] = useState<Cherry>();
+  const lastValueRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  const onReadyRef = useRef(onReady);
+  const initialOptionsRef = useRef(options);
+  const initialValueRef = useRef(value);
 
-    //   return () => {
-    //     editorRef.current = undefined;
-    //   };
-    // }, [rest, id]);
+  useEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
-    // useImperativeHandle(ref, () => editorRef.current);
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
-    const [editorInstance, setEditorInstance] = useState<Editor>();
+  useLayoutEffect(() => {
+    const container = containerRef.current;
+    if (!container) return;
 
-    useLayoutEffect(() => {
-      setEditorInstance(
-        new Editor({
-          id,
-          ...rest,
-        }),
-      );
-      // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, []);
+    const cherry = new Cherry({
+      ...initialOptionsRef.current,
+      el: container,
+      id: editorId,
+      value: initialValueRef.current,
+    });
 
-    useImperativeHandle(ref, () => editorInstance, [editorInstance]);
+    // `cherry.on("afterChange", …)` transmet (markdownText, html).
+    const handleAfterChange = (markdownText?: string) => {
+      const markdown = markdownText ?? cherry.getValue();
+      lastValueRef.current = markdown;
+      onChangeRef.current?.(markdown);
+    };
 
-    return <div id={id} className={className} style={style} />;
-  },
-);
+    cherry.on("afterChange", handleAfterChange);
+    lastValueRef.current = cherry.getValue();
+    setInstance(cherry);
+    onReadyRef.current?.(cherry);
 
-CherryEditor.displayName = 'CherryEditor';
+    return () => {
+      // Le moteur peut avoir un rendu asynchrone en attente : l'annuler évite
+      // qu'il s'exécute sur un éditeur détruit. Les écouteurs sont détachés
+      // par destroy() via $event.clearAll().
+      if (cherry.engine.timer) clearTimeout(cherry.engine.timer);
+      cherry.destroy();
+      setInstance(undefined);
+      // StrictMode remonte l'effet sur le même noeud : on repart d'un conteneur
+      // vide pour que la nouvelle instance ne trouve pas le DOM de l'ancienne.
+      container.innerHTML = "";
+    };
+  }, [editorId]);
+
+  useEffect(() => {
+    if (!instance || value === lastValueRef.current) return;
+    if (instance.getValue() !== value) instance.setValue(value, true);
+    lastValueRef.current = value;
+  }, [value, instance]);
+
+  useImperativeHandle(ref, () => instance, [instance]);
+
+  return <div id={editorId} ref={containerRef} className={className} style={style} />;
+});
+
+CherryEditor.displayName = "CherryEditor";
 
 export default CherryEditor;

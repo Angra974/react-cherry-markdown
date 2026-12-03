@@ -1,61 +1,49 @@
 {
   "name": "@tuanjs/react-cherry-markdown",
-  "version": "2.0.0",
-  "scripts": {
-    "start": "dumi dev",
-    "docs:build": "dumi build",
-    "docs:deploy": "gh-pages -d docs-dist",
-    "build": "father-build",
-    "deploy": "npm run docs:build && npm run docs:deploy",
-    "prettier": "prettier --write \"**/*.{js,jsx,tsx,ts,less,md,json}\"",
-    "test": "umi-test",
-    "test:coverage": "umi-test --coverage",
-    "preversion": "npm run build",
-    "postversion": "npm publish",
-    "postpublish": "git push --follow-tags"
+  "version": "3.0.0",
+  "description": "Composant React pour l'éditeur Markdown cherry-markdown",
+  "type": "module",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./style.css": "./dist/style.css",
+    "./package.json": "./package.json"
   },
-  "module": "es/index.js",
-  "typings": "es/index.d.ts",
   "files": [
-    "es",
-    "style"
+    "dist"
   ],
-  "gitHooks": {
-    "pre-commit": "lint-staged"
-  },
-  "lint-staged": {
-    "*.{js,jsx,less,md,json}": [
-      "prettier --write"
-    ],
-    "*.ts?(x)": [
-      "prettier --parser=typescript --write"
-    ]
+  "sideEffects": [
+    "*.css"
+  ],
+  "scripts": {
+    "dev": "vite",
+    "build": "pnpm run lint && vite build && tsc -p tsconfig.build.json",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json",
+    "lint": "biome check src",
+    "lint:fix": "biome check --write src",
+    "format": "biome format --write src"
   },
   "dependencies": {
-    "cherry-markdown": "^0.6.4"
-  },
-  "devDependencies": {
-    "@testing-library/jest-dom": "^5.15.1",
-    "@testing-library/react": "^12.1.2",
-    "@types/jest": "^27.0.3",
-    "@umijs/fabric": "^2.8.1",
-    "@umijs/test": "^3.0.5",
-    "dumi": "^1.1.0",
-    "father-build": "^1.17.2",
-    "gh-pages": "^3.0.0",
-    "lint-staged": "^10.0.7",
-    "prettier": "^2.2.1",
-    "react": "^17.0.2",
-    "react-dom": "^17.0.2",
-    "yorkie": "^2.0.0"
+    "cherry-markdown": "^0.11.14"
   },
   "peerDependencies": {
-    "react": "^17.0.2",
-    "react-dom": "^17.0.2"
+    "react": ">=18",
+    "react-dom": ">=18"
   },
-  "optionalDependencies": {
-    "echarts": "^5.2.2",
-    "mathjax": "^3.2.0"
+  "devDependencies": {
+    "@biomejs/biome": "^1.9.0",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.2"
   },
   "author": "jaredjywang",
   "license": "MIT",
@@ -64,7 +52,8 @@
   },
   "keywords": [
     "react",
-    "markdown-editor"
+    "markdown-editor",
+    "cherry-markdown"
   ],
   "repository": {
     "type": "git",

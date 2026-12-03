@@ -1,0 +1,8 @@
+# Dépôt mono-paquet : `packages` est requis par pnpm < 10, et sans effet ici.
+# pnpm >= 10 ne lance plus les scripts d'installation des dépendances :
+# Biome et esbuild en ont besoin pour poser leur binaire de plateforme.
+packages:
+  - "."
+allowBuilds:
+  "@biomejs/biome": true
+  esbuild: true
