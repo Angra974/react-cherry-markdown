@@ -1,7 +1,7 @@
 // Vérifie le rendu serveur : `vite build --ssr` produit un module que Node
 // importe, puis `renderToString` doit rendre le conteneur sans exécuter
 // cherry-markdown (qui lit `window` dès son évaluation).
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import react from "@vitejs/plugin-react";
@@ -14,7 +14,9 @@ if (typeof window !== "undefined") {
 }
 
 // La sortie reste dans le projet pour que Node résolve react depuis node_modules.
-const sortie = mkdtempSync(join(racine, "node_modules/.cache/verif-ssr-"));
+const cache = join(racine, "node_modules/.cache");
+mkdirSync(cache, { recursive: true }); // absent d'une installation fraîche (CI)
+const sortie = mkdtempSync(join(cache, "verif-ssr-"));
 
 try {
   await build({
